@@ -94,6 +94,8 @@ internal sealed record PagedLlamaSettings(string Checkpoint, string? Tokenizer, 
     long MaxPcieSwapBytes, DeviceHealthLimits HealthLimits, SwapEncryptionPolicy SwapPolicy,
     int[]? ThermalMigrationDevices = null, IReadOnlyDictionary<int, DeviceThermalLimits>? ThermalDeviceLimits = null)
 {
+    internal bool FilePagedWeights { get; init; }
+
     internal DeviceHealthLimits GetHealthLimits(int device, bool migrationTarget = false)
         => ThermalDeviceLimits?.TryGetValue(device, out var limits) == true
             ? HealthLimits with
@@ -126,7 +128,8 @@ internal sealed record PagedLlamaRegistration([property: JsonPropertyName("check
     [property: JsonPropertyName("encryptSwap")] bool? EncryptSwap,
     [property: JsonPropertyName("zeroWipe")] bool? ZeroWipe,
     [property: JsonPropertyName("thermalMigrationDevices")] int[]? ThermalMigrationDevices,
-    [property: JsonPropertyName("thermalDeviceLimits")] ThermalDeviceLimitRegistration?[]? ThermalDeviceLimits);
+    [property: JsonPropertyName("thermalDeviceLimits")] ThermalDeviceLimitRegistration?[]? ThermalDeviceLimits,
+    [property: JsonPropertyName("weightAccess")] string? WeightAccess = null);
 
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 internal sealed record ThermalDeviceLimitRegistration(

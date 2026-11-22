@@ -1,13 +1,15 @@
+using System.Buffers;
 using System.Buffers.Binary;
 using System.IO.MemoryMappedFiles;
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Text.Json;
 using AIKernel.Kernel.Memory;
+using Microsoft.Win32.SafeHandles;
 
 namespace AIKernel.Monolith.Models.Local;
 
-internal enum TensorEncoding { F32, F16, BF16, Q4_0, MxFp4, Unsupported }
+internal enum TensorEncoding { F32, F16, BF16, Q4_0, Q6_K, MxFp4, Unsupported }
 internal sealed record TensorRegion(string Name, long Offset, int[] Shape, TensorEncoding Encoding);
 internal sealed record ModelDimensions(int Width, int Hidden, int Layers, int Heads, int KvHeads,
     int Vocab, int Context, float RopeBase, float Epsilon, bool SplitRope);
@@ -15,8 +17,9 @@ internal sealed record ModelDimensions(int Width, int Hidden, int Layers, int He
 internal sealed unsafe class MappedModelFile : IDisposable
 {
     private static readonly UTF8Encoding Utf8 = new(false, true);
-    private readonly MemoryMappedFile map;
-    private readonly MemoryMappedViewAccessor view;
+    private readonly MemoryMappedFile? map;
+    private readonly MemoryMappedViewAccessor? view;
+    private readonly SafeFileHandle? pagedHandle;
     private readonly Dictionary<string, TensorRegion> tensors = new(StringComparer.Ordinal);
     private byte* address;
 
@@ -26,7 +29,9 @@ internal sealed unsafe class MappedModelFile : IDisposable
     internal bool Gguf { get; }
     internal long Length { get; }
 
-    internal MappedModelFile(string path, string? config)
+    internal bool UsesFilePages => pagedHandle is not null;
+
+    internal MappedModelFile(string path, string? config, bool filePages = false)
     {
         using var file = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
         Length = file.Length;
@@ -36,6 +41,16 @@ internal sealed unsafe class MappedModelFile : IDisposable
         }
 
         Gguf = Path.GetExtension(path).Equals(".gguf", StringComparison.OrdinalIgnoreCase);
+        using (var reader = new BinaryReader(file, Utf8, leaveOpen: true))
+        {
+            if (Gguf) ReadGguf(reader);
+            else ReadSafeTensors(reader, config);
+        }
+        if (filePages)
+        {
+            pagedHandle = File.OpenHandle(path, FileMode.Open, FileAccess.Read, FileShare.Read, FileOptions.RandomAccess);
+            return;
+        }
         map = MemoryMappedFile.CreateFromFile(file, null, 0, MemoryMappedFileAccess.Read,
             HandleInheritability.None, leaveOpen: false);
         try
@@ -44,9 +59,6 @@ internal sealed unsafe class MappedModelFile : IDisposable
             try
             {
                 view.SafeMemoryMappedViewHandle.AcquirePointer(ref address);
-                using var reader = new BinaryReader(map.CreateViewStream(0, 0, MemoryMappedFileAccess.Read), Utf8);
-                if (Gguf) ReadGguf(reader);
-                else ReadSafeTensors(reader, config);
             }
             catch
             {
@@ -90,7 +102,21 @@ internal sealed unsafe class MappedModelFile : IDisposable
             throw new InvalidDataException("Mapped tensor read exceeded its file bounds.");
         }
 
-        return new ReadOnlySpan<byte>(address + view.PointerOffset + offset, length);
+        return new ReadOnlySpan<byte>(address + view!.PointerOffset + offset, length);
+    }
+
+    internal void ReadFilePage(long offset, Span<byte> data)
+    {
+        ObjectDisposedException.ThrowIf(pagedHandle is null || pagedHandle.IsClosed, this);
+        if (offset < 0 || offset > Length || data.Length > Length - offset)
+            throw new InvalidDataException("Tensor page extends outside the model file.");
+        while (!data.IsEmpty)
+        {
+            int read = RandomAccess.Read(pagedHandle, data, offset);
+            if (read == 0) throw new EndOfStreamException("Model tensor page was truncated.");
+            data = data[read..];
+            offset += read;
+        }
     }
 
     internal static int RowBytes(TensorEncoding encoding, int columns) => encoding switch
@@ -98,6 +124,7 @@ internal sealed unsafe class MappedModelFile : IDisposable
         TensorEncoding.F32 => checked(columns * 4),
         TensorEncoding.F16 or TensorEncoding.BF16 => checked(columns * 2),
         TensorEncoding.Q4_0 when columns % 32 == 0 => columns / 32 * 18,
+        TensorEncoding.Q6_K when columns % 256 == 0 => columns / 256 * 210,
         TensorEncoding.MxFp4 when columns % 32 == 0 => columns / 32 * 17,
         _ => throw new UnsupportedModelException("Unsupported tensor encoding or quantized row width.")
     };
@@ -164,7 +191,8 @@ internal sealed unsafe class MappedModelFile : IDisposable
             var encoding = reader.ReadUInt32() switch
             {
                 0 => TensorEncoding.F32, 1 => TensorEncoding.F16, 2 => TensorEncoding.Q4_0,
-                30 => TensorEncoding.BF16, 39 => TensorEncoding.MxFp4, _ => TensorEncoding.Unsupported
+                14 => TensorEncoding.Q6_K, 30 => TensorEncoding.BF16, 39 => TensorEncoding.MxFp4,
+                _ => TensorEncoding.Unsupported
             };
             var offset = checked((long)reader.ReadUInt64());
             tensors.Add(name, new TensorRegion(name, offset, shape, encoding));
@@ -206,7 +234,9 @@ internal sealed unsafe class MappedModelFile : IDisposable
     {
         if (config is null) throw new UnsupportedModelException("SafeTensors requires a Llama config.json.");
         var headerSize = Limit(reader.ReadUInt64(), 64 * 1024 * 1024);
-        using var header = JsonDocument.Parse(Slice(8, headerSize).ToArray());
+        var bytes = reader.ReadBytes(headerSize);
+        if (bytes.Length != headerSize) throw new EndOfStreamException("SafeTensors header was truncated.");
+        using var header = JsonDocument.Parse(bytes);
         foreach (var member in header.RootElement.EnumerateObject())
         {
             if (member.NameEquals("__metadata__")) continue;
@@ -280,16 +310,20 @@ internal sealed unsafe class MappedModelFile : IDisposable
 
     public void Dispose()
     {
+        pagedHandle?.Dispose();
         if (address == null) return;
-        view.SafeMemoryMappedViewHandle.ReleasePointer();
+        view!.SafeMemoryMappedViewHandle.ReleasePointer();
         address = null;
         view.Dispose();
-        map.Dispose();
+        map!.Dispose();
     }
 }
 
 internal sealed class MappedTensorSource(MappedModelFile file, WeightMatrix[] matrices) : IVirtualMemorySource
 {
+    private static readonly float[] HalfValues = Enumerable.Range(0, 65536)
+        .Select(bits => (float)BitConverter.UInt16BitsToHalf((ushort)bits)).ToArray();
+
     public void ReadBlock(long blockIndex, Span<byte> destination)
     {
         var lower = 0;
@@ -305,7 +339,28 @@ internal sealed class MappedTensorSource(MappedModelFile file, WeightMatrix[] ma
         var row = checked((int)((blockIndex - tensor.FirstBlock) * tensor.RowsPerBlock));
         var count = Math.Min(tensor.RowsPerBlock, tensor.Rows - row);
         var rowBytes = MappedModelFile.RowBytes(tensor.Encoding, tensor.Columns);
-        var input = file.Slice(tensor.Offset + (long)row * rowBytes, count * rowBytes);
+        long offset = tensor.Offset + (long)row * rowBytes;
+        int inputSize = count * rowBytes;
+        if (!file.UsesFilePages)
+        {
+            DecodeBlock(tensor, file.Slice(offset, inputSize), count, destination);
+            return;
+        }
+        byte[] buffer = ArrayPool<byte>.Shared.Rent(inputSize);
+        try
+        {
+            var encoded = buffer.AsSpan(0, inputSize);
+            file.ReadFilePage(offset, encoded);
+            DecodeBlock(tensor, encoded, count, destination);
+        }
+        finally
+        {
+            ArrayPool<byte>.Shared.Return(buffer);
+        }
+    }
+
+    private static void DecodeBlock(WeightMatrix tensor, ReadOnlySpan<byte> input, int count, Span<byte> destination)
+    {
         destination.Clear();
         if (tensor.Encoding == TensorEncoding.F32)
         {
@@ -320,9 +375,35 @@ internal sealed class MappedTensorSource(MappedModelFile file, WeightMatrix[] ma
             {
                 var bits = BinaryPrimitives.ReadUInt16LittleEndian(input[(2 * i)..]);
                 output[i] = tensor.Encoding == TensorEncoding.F16
-                    ? (float)BitConverter.UInt16BitsToHalf(bits) : BitConverter.Int32BitsToSingle(bits << 16);
+                    ? HalfValues[bits] : BitConverter.Int32BitsToSingle(bits << 16);
             }
 
+            return;
+        }
+
+        if (tensor.Encoding == TensorEncoding.Q6_K)
+        {
+            for (int start = 0; start < output.Length; start += 256)
+            {
+                var block = input.Slice(start / 256 * 210, 210);
+                float scale = HalfValues[BinaryPrimitives.ReadUInt16LittleEndian(block[208..])];
+                for (int group = 0; group < 8; group++)
+                {
+                    int half = group / 4;
+                    int quarter = group % 4;
+                    var low = block.Slice(half * 64 + quarter % 2 * 32, 32);
+                    var high = block.Slice(128 + half * 32, 32);
+                    float lowScale = scale * unchecked((sbyte)block[192 + 2 * group]);
+                    float highScale = scale * unchecked((sbyte)block[193 + 2 * group]);
+                    int lowShift = quarter / 2 * 4;
+                    int highShift = quarter * 2;
+                    for (int lane = 0; lane < 32; lane++)
+                    {
+                        int quant = ((low[lane] >> lowShift) & 15) | (((high[lane] >> highShift) & 3) << 4);
+                        output[start + group * 32 + lane] = (lane < 16 ? lowScale : highScale) * (quant - 32);
+                    }
+                }
+            }
             return;
         }
 
@@ -333,7 +414,7 @@ internal sealed class MappedTensorSource(MappedModelFile file, WeightMatrix[] ma
         {
             var block = input.Slice(i / 32 * blockBytes, blockBytes);
             var scale = mx ? MathF.ScaleB(1, block[0] - 127) :
-                (float)BitConverter.UInt16BitsToHalf(BinaryPrimitives.ReadUInt16LittleEndian(block));
+                HalfValues[BinaryPrimitives.ReadUInt16LittleEndian(block)];
             for (var j = 0; j < 16; j++)
             {
                 var pair = block[j + (mx ? 1 : 2)];

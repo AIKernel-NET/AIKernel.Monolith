@@ -52,7 +52,7 @@ internal sealed partial class PagedLlamaModel : IDisposable
         var isMapped = extension.Equals(".gguf", StringComparison.OrdinalIgnoreCase) ||
             extension.Equals(".safetensors", StringComparison.OrdinalIgnoreCase);
         using var legacy = isMapped ? null : File.OpenRead(settings.Checkpoint);
-        mapped = isMapped ? new MappedModelFile(settings.Checkpoint, settings.Config) : null;
+        mapped = isMapped ? new MappedModelFile(settings.Checkpoint, settings.Config, settings.FilePagedWeights) : null;
         try
         {
             checkpointBytes = mapped?.Length ?? legacy!.Length;

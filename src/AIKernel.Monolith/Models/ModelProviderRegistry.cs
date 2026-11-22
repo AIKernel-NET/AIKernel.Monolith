@@ -209,7 +209,8 @@ public sealed class ModelProviderRegistry
         };
         if (string.IsNullOrWhiteSpace(registration.Id) || registration.Kind is not (null or "chat") ||
             registration.Endpoint is not null || registration.ApiKeyEnvironmentVariable is not null ||
-            config is null || blockSize is < 4096 or > 32 * 1024 * 1024 || (blockSize & (blockSize - 1)) != 0 ||
+            config is null || config.WeightAccess is not (null or "mapped" or "paged") ||
+            blockSize is < 4096 or > 32 * 1024 * 1024 || (blockSize & (blockSize - 1)) != 0 ||
             ramBlocks <= 0 || vramBlocks <= 0 || device < 0 || context is < 8 or > 2048 || maxNew is < 1 or > 128 ||
             kvRam < 1 || kvVram < 0 || !float.IsFinite(temperature) || temperature < 0 ||
             !float.IsFinite(topP) || topP is <= 0 or > 1 || priority is null ||
@@ -242,7 +243,7 @@ public sealed class ModelProviderRegistry
             Path.Combine(mounts.ConfigRoot, "model-swap"),
             blockSize, ramBlocks, vramBlocks, device, context, maxNew, kvRam, kvVram, temperature, topP,
             priority.Value, maxPcie, new(maxTemperature, batchPower), new(config.EncryptSwap ?? false, config.ZeroWipe ?? false),
-            config.ThermalMigrationDevices, thermalLimits);
+            config.ThermalMigrationDevices, thermalLimits) { FilePagedWeights = config.WeightAccess == "paged" };
         return new RegisteredModel(new ModelMetadata(registration.Id, PagedLlamaProviderId, "chat"),
             null, null, ReadPolicy(registration.Policy), local);
     }
