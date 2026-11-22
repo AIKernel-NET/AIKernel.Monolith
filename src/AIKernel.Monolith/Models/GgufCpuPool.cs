@@ -38,7 +38,9 @@ internal sealed class GgufCpuPool : IDisposable
                 switch (settings.Architecture)
                 {
                     case "qwen3":
-                        var bonsai=new Qwen3CpuModel(settings.Checkpoint,settings.Threads,settings.Context);
+                        var bonsai = settings.Memory is null
+                            ? new Qwen3CpuModel(settings.Checkpoint, settings.Threads, settings.Context)
+                            : new Qwen3CpuModel(settings.Checkpoint, settings.Threads, settings.Context, null, settings.Memory);
                         model=bonsai; generate=bonsai.GenerateAsync; break;
                     case "gemma4-e2b":
                         var gemma=new Gemma4E2BCpuModel(settings.Checkpoint,settings.Threads,settings.Context,4L<<30,
@@ -52,13 +54,21 @@ internal sealed class GgufCpuPool : IDisposable
                 }
                 current=settings;
             }
+            long? backingStart = (model as Qwen3CpuModel)?.WeightBackingBytesRead;
             CpuGeneration reply;
             try { reply=await generate!(system,user,settings.MaxNewTokens,token); }
             catch (ArgumentException) { return Failure("context_length_exceeded"); }
+            if (model is Qwen3CpuModel { WeightBackingBytesRead: long backing, WeightCacheCapacityBytes: long capacity })
+            {
+                metadata["weight_backing_read_bytes"] = (backing - backingStart.GetValueOrDefault()).ToString(CultureInfo.InvariantCulture);
+                metadata["weight_cache_capacity_bytes"] = capacity.ToString(CultureInfo.InvariantCulture);
+            }
             if (string.IsNullOrEmpty(reply.Text)) return Failure("empty_provider_response");
             token.ThrowIfCancellationRequested();
             metadata["backend"]=reply.CpuBackend;
             metadata["activation_precision"]=reply.ActivationPrecision;
+            metadata["input_tokens"]=reply.InputTokens.ToString(CultureInfo.InvariantCulture);
+            metadata["output_tokens"]=reply.OutputTokens.ToString(CultureInfo.InvariantCulture);
             await onChunk(reply.Text);
             return Result<string>.Success(reply.FinishReason);
         }

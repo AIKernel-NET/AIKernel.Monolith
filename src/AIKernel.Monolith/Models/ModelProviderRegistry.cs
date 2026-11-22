@@ -148,8 +148,23 @@ public sealed class ModelProviderRegistry
             registration.Endpoint is not null || registration.ApiKeyEnvironmentVariable is not null || registration.Local is not null ||
             threads is <1 or >6 || context is <64 or >2048 || maximum is <1 or >256 || maximum >= context)
             throw new InvalidDataException($"Invalid CPU GGUF registration in '{path}'.");
+        var swapDirectory = Path.Combine(mounts.ConfigRoot,"model-swap");
+        GgufMemoryOptions? memory = null;
+        if (config.WeightCacheBytes is long cache)
+        {
+            const long defaultMaximum = 6_000_000_000;
+            const long defaultReserve = 1_000_000_000;
+            const long pageBytes = 4 * 1024 * 1024;
+            if (registration.Model != "qwen3" || cache < pageBytes || cache > defaultMaximum - defaultReserve - 3 * pageBytes)
+                throw new InvalidDataException($"Invalid Qwen3 weight cache budget in '{path}'.");
+            memory = new GgufMemoryOptions
+            {
+                SwapDirectory = swapDirectory, MaximumResidentBytes = defaultMaximum, RuntimeReserveBytes = defaultReserve,
+                WeightCacheBytes = cache
+            };
+        }
         var settings = new GgufCpuSettings(registration.Model, ResolveAsset(mounts.ModelRoot,config.Checkpoint,path),
-            threads,context,maximum,Path.Combine(mounts.ConfigRoot,"model-swap"));
+            threads,context,maximum,swapDirectory,memory);
         return new(new(registration.Id,GgufProviderId,"chat"),null,null,ReadPolicy(registration.Policy),Gguf:settings);
     }
 
@@ -331,9 +346,11 @@ internal sealed record GgufCpuRegistration(
     [property: JsonPropertyName("checkpoint")] string? Checkpoint,
     [property: JsonPropertyName("cpuThreads")] int? CpuThreads,
     [property: JsonPropertyName("contextTokens")] int? ContextTokens,
-    [property: JsonPropertyName("maxNewTokens")] int? MaxNewTokens);
+    [property: JsonPropertyName("maxNewTokens")] int? MaxNewTokens,
+    [property: JsonPropertyName("weightCacheBytes")] long? WeightCacheBytes = null);
 
-internal sealed record GgufCpuSettings(string Architecture,string Checkpoint,int Threads,int Context,int MaxNewTokens,string SwapDirectory);
+internal sealed record GgufCpuSettings(string Architecture,string Checkpoint,int Threads,int Context,int MaxNewTokens,string SwapDirectory,
+    GgufMemoryOptions? Memory = null);
 
 internal sealed record ModelPolicy(
     [property: JsonPropertyName("logos")] string? Logos,
