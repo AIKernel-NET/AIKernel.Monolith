@@ -1,0 +1,215 @@
+{
+  "version": 1,
+  "dependencies": {
+    "net10.0": {
+      "AIKernel.Hosting.DenseModels": {
+        "type": "Direct",
+        "requested": "[0.3.1, 0.3.1]",
+        "resolved": "0.3.1",
+        "contentHash": "yBrNhbUbueMYYifXNE3RIJg6QevGGCRK6B5kErfAvX4FwVRwPvE82DXDemN5b5H4/+cogS46GWmrNvtgMAyW2Q==",
+        "dependencies": {
+          "AIKernel.Hosting": "[0.3.1.1]",
+          "AIKernel.Kernel": "[0.3.0.1]"
+        }
+      },
+      "AIKernel.Providers.Embedding": {
+        "type": "Direct",
+        "requested": "[0.3.0.1, 0.3.0.1]",
+        "resolved": "0.3.0.1",
+        "contentHash": "0LUx+8UrVtmI37KV07yUslwPgr2Y6etdvsSVuJPnRl6XVXs6YjJLOBWGGSHDOqdXCgCTRY5R1VVhLWuWBwDw1w==",
+        "dependencies": {
+          "AIKernel.Contracts.Embedding": "[0.3.0.1]",
+          "Microsoft.ML.OnnxRuntime": "1.32.0",
+          "Tokenizers.HuggingFace": "3.23.1"
+        }
+      },
+      "AIKernel.Providers.Standard": {
+        "type": "Direct",
+        "requested": "[0.3.0.1, 0.3.0.1]",
+        "resolved": "0.3.0.1",
+        "contentHash": "T+8+sc0xC66HcAscjeKxZwDUhLzjjeIYvCsNVuozraeeDnjc1hlTf/Kuu9N8CkNL3VGLS/saZlg2fI69/D+vBA==",
+        "dependencies": {
+          "AIKernel.Abstractions": "[0.3.0.1]",
+          "AIKernel.Common": "[0.3.0.1]",
+          "AIKernel.Core": "[0.3.0.1]",
+          "AIKernel.Dtos": "[0.3.0.1]",
+          "AIKernel.Enums": "[0.3.0.1]"
+        }
+      },
+      "ModelContextProtocol.AspNetCore": {
+        "type": "Direct",
+        "requested": "[2.2.0, 2.2.0]",
+        "resolved": "2.2.0",
+        "contentHash": "3JelDMuFIwFzXybsh6K30G6wXu5gmqKnuRnieqgBMuR0FkqqXRv4B+NYZuPgthSyNq5UwRyvv2U2VJBE3RD3PQ==",
+        "dependencies": {
+          "ModelContextProtocol": "[2.2.0]"
+        }
+      },
+      "AIKernel.Abstractions": {
+        "type": "Transitive",
+        "resolved": "0.3.0.1",
+        "contentHash": "g7S+uGMEGRMQckZjxVk/W1TpaZnGCqCsurUfgHISMP5gUzwQZMCzKD6hIqLN9HA5knwnKkB+KaX3AJlQ+fgv3g==",
+        "dependencies": {
+          "AIKernel.Dtos": "[0.3.0.1]",
+          "AIKernel.Enums": "[0.3.0.1]"
+        }
+      },
+      "AIKernel.Common": {
+        "type": "Transitive",
+        "resolved": "0.3.0.1",
+        "contentHash": "mTsaT+0JlFDyvo0bvNVTxLad1e8diwmD/TvAyNa5WxRqvPI8B0f0fhnODlu1MGphfnxJcSstYu1ELe18Df038A=="
+      },
+      "AIKernel.Contracts.Embedding": {
+        "type": "Transitive",
+        "resolved": "0.3.0.1",
+        "contentHash": "Ijg+ZgLpGcZei1qly/Ac5RnS0RBfdYDVFG0weoCGOlmyt9iv0WtbbDmzp4KvXm0L/yXC4/wxzSj4gDFIvC8H+g==",
+        "dependencies": {
+          "AIKernel.Abstractions": "[0.3.0.1]",
+          "AIKernel.Contracts.ProviderPlacement": "[0.3.0.1]"
+        }
+      },
+      "AIKernel.Contracts.ProviderPlacement": {
+        "type": "Transitive",
+        "resolved": "0.3.0.1",
+        "contentHash": "gbr3k6FfVULuW7hDWjbtnydXMQsbw67Q21ZJKPbnDsIPl71idOcx4PI7reIHvahuW2kVMtx6/jMfeJBoMglAhw==",
+        "dependencies": {
+          "AIKernel.Dtos": "[0.3.0.1]"
+        }
+      },
+      "AIKernel.Core": {
+        "type": "Transitive",
+        "resolved": "0.3.0.1",
+        "contentHash": "Mr+8IGxyb+xRTyqt3DiSJpyrboRNRvdAFL75FEXSR+XUxLPwjV7VJ571jB+Nv8j7DM4WfW50wasZ0XjrffXdlg==",
+        "dependencies": {
+          "AIKernel.Abstractions": "[0.3.0.1]",
+          "AIKernel.Common": "[0.3.0.1]",
+          "AIKernel.Dtos": "[0.3.0.1]",
+          "AIKernel.Enums": "[0.3.0.1]",
+          "YamlDotNet": "18.0.0"
+        }
+      },
+      "AIKernel.Dtos": {
+        "type": "Transitive",
+        "resolved": "0.3.0.1",
+        "contentHash": "eWRtOXatWd4WZ9v5HNsl6lGxPo4yv7clZHhYba3KN48UUloWxI/Oe1psZDTBuQwOtu6+6LRAZTnDbDVgKibJww==",
+        "dependencies": {
+          "AIKernel.Enums": "[0.3.0.1]"
+        }
+      },
+      "AIKernel.Enums": {
+        "type": "Transitive",
+        "resolved": "0.3.0.1",
+        "contentHash": "hvwb4d8qYRsPf5tMfy6/Zl8d4wTcJVd6ESA1cnJQ2qo1qEmOry+lFoQ71vPzv6ENWyI3fkU8Gwpy5+3kulEA8w=="
+      },
+      "AIKernel.Hosting": {
+        "type": "Transitive",
+        "resolved": "0.3.1.1",
+        "contentHash": "MwV/hScM1k56eYfURAuhCTn32U90h5Yq3h0SEMIWQdwDt+i8dYe63Yhfchv5nopsX/tzDPrIeYoA4EN+rgqr1w==",
+        "dependencies": {
+          "AIKernel.Abstractions": "[0.3.0.1]",
+          "AIKernel.Core": "[0.3.0.1]",
+          "AIKernel.Dtos": "[0.3.0.1]"
+        }
+      },
+      "AIKernel.Kernel": {
+        "type": "Transitive",
+        "resolved": "0.3.0.1",
+        "contentHash": "PeHcjxNVLvDRglZGagnQM0x7fSouLpC56Xn5vXPLXknD66lYGYribYbo2DIKRUJqTBQrtj9QApMIXecq2Sp0rQ==",
+        "dependencies": {
+          "AIKernel.Abstractions": "[0.3.0.1]",
+          "AIKernel.Core": "[0.3.0.1]",
+          "AIKernel.Dtos": "[0.3.0.1]",
+          "AIKernel.Enums": "[0.3.0.1]",
+          "Silk.NET.Vulkan": "2.23.0"
+        }
+      },
+      "Google.Protobuf": {
+        "type": "Transitive",
+        "resolved": "3.34.1",
+        "contentHash": "212vdYxRuVopGE5bess6Jg5oXWyizA6hcLPTI7G+qA4PthQEvfeof3njT+7VSY5v/+O0P22xTydiP5fSJJpGEA=="
+      },
+      "Microsoft.DotNet.PlatformAbstractions": {
+        "type": "Transitive",
+        "resolved": "3.1.6",
+        "contentHash": "jek4XYaQ/PGUwDKKhwR8K47Uh1189PFzMeLqO83mXrXQVIpARZCcfuDedH50YDTepBkfijCZN5U/vZi++erxtg=="
+      },
+      "Microsoft.Extensions.AI.Abstractions": {
+        "type": "Transitive",
+        "resolved": "10.8.3",
+        "contentHash": "K0B05oApxmviWalNHPMBBcRC7erKiDATz3ENNR/jqTR9JwIwLRefgDhj2jCRwL1aca99pXUe0qyQC73/xIuZig=="
+      },
+      "Microsoft.Extensions.DependencyModel": {
+        "type": "Transitive",
+        "resolved": "9.0.9",
+        "contentHash": "fNGvKct2De8ghm0Bpfq0iWthtzIWabgOTi+gJhNOPhNJIowXNEUE2eZNW/zNCzrHVA3PXg2yZ+3cWZndC2IqYA=="
+      },
+      "Microsoft.ML.OnnxRuntime": {
+        "type": "Transitive",
+        "resolved": "1.32.0",
+        "contentHash": "3O3isLjl6ChjMvzZMt3in+uUymFxQK5+vd1UuSShmbUjHezHXgcze6KF5NquC/uPuL/++0CpI7qUBRrf+g1ezg==",
+        "dependencies": {
+          "Microsoft.ML.OnnxRuntime.Managed": "1.32.0"
+        }
+      },
+      "Microsoft.ML.OnnxRuntime.Managed": {
+        "type": "Transitive",
+        "resolved": "1.32.0",
+        "contentHash": "ApCfJdeUnrO4v+9KWtxnm/Uk3UlzdbNqGb64uBXh85RToxYbW1COJM/avDj3INNTwfEE6LUIWaJIxov0YWNa1g==",
+        "dependencies": {
+          "System.Numerics.Tensors": "9.0.0"
+        }
+      },
+      "ModelContextProtocol": {
+        "type": "Transitive",
+        "resolved": "2.2.0",
+        "contentHash": "4Pb9u02Nwsp0poueDsqNdyGRojFxOYpljB7zDBsq+aHL+Afou3OgxlBc3GWFVnsRMRJrUtWqDh3s6k2JgPzmrQ==",
+        "dependencies": {
+          "ModelContextProtocol.Core": "[2.2.0]"
+        }
+      },
+      "ModelContextProtocol.Core": {
+        "type": "Transitive",
+        "resolved": "2.2.0",
+        "contentHash": "FeBfXU6T8k+jw4afg4sfxdEX2rL/e5oKOk9ROOGztu9k47+7Bz08sdaToYt2XvMY1opNbwxYQOFMj6wH9TInhA==",
+        "dependencies": {
+          "Microsoft.Extensions.AI.Abstractions": "10.8.3"
+        }
+      },
+      "Silk.NET.Core": {
+        "type": "Transitive",
+        "resolved": "2.23.0",
+        "contentHash": "D7AT/nnwlB+4RZ84XY8QNGBZMJI5z9l4CSSETIJ1wCfRJzRt/341y3MRZ4HbnFz4r/IGaWOEZr86iE+0/65yyQ==",
+        "dependencies": {
+          "Microsoft.DotNet.PlatformAbstractions": "3.1.6",
+          "Microsoft.Extensions.DependencyModel": "9.0.9"
+        }
+      },
+      "Silk.NET.Vulkan": {
+        "type": "Transitive",
+        "resolved": "2.23.0",
+        "contentHash": "3/irtlSWXZ3eTi8N6nelI6L34NTB8ZJHpqVMNzZx2aX7Ek9YEQ34NoQW8/Tljrtmkg8KRhHW8hKTEzZaKV8PgA==",
+        "dependencies": {
+          "Silk.NET.Core": "2.23.0"
+        }
+      },
+      "System.Numerics.Tensors": {
+        "type": "Transitive",
+        "resolved": "9.0.0",
+        "contentHash": "hyJB4UlpAi19Xr9AXzu2NuagKC4lPfHObNMEAA0HmqFz2rX7wKgzeYzO/jM/eBHDhnUGFFEjk5cOoJaxqg5J4A=="
+      },
+      "Tokenizers.HuggingFace": {
+        "type": "Transitive",
+        "resolved": "3.23.1",
+        "contentHash": "jQvIY5oSefMBJHh3CT0OwcrmE/NV0pb2NFTJtgDm5biuB1ayzu0hEw/Cag5HKWpkLRbF/lVj5++WNgjpWV4foA==",
+        "dependencies": {
+          "Google.Protobuf": "3.34.1"
+        }
+      },
+      "YamlDotNet": {
+        "type": "Transitive",
+        "resolved": "18.0.0",
+        "contentHash": "ptHVgcYmLejGuWXV7RMFoEqFKYMXnieOlWLPzEslfDtzZ9ngMhjYwykfqjBN2+fMEAEyobozkj07lKEpR4dssA=="
+      }
+    }
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "Monolith": {
+    "SchemaVersion": 1,
+    "ListenUrl": "http://127.0.0.1:8080",
+    "DebugChatEnabled": false,
+    "EnabledCapabilities": []
+  },
+  "Inference": {
+    "ModelId": "bonsai-1.7b",
+    "ModelFile": "bonsai/Bonsai-1.7B-Q1_0.gguf",
+    "RegistrationFile": "./bonsai-1.7b.json",
+    "SwapDirectory": "./swap",
+    "SsdBudgetMiB": 512,
+    "HostResidentMiB": 3072,
+    "RamWeightCacheMiB": 384,
+    "RuntimeReserveMiB": 512,
+    "VramBudgetMiB": 0,
+    "NpuBudgetMiB": 0,
+    "CpuThreads": 4,
+    "ContextTokens": 512,
+    "MaxNewTokens": 16,
+    "SystemPrompt": "Answer briefly in the user's language."
+  },
+  "Embedding": {
+    "ModelDirectory": "multilingual-e5-small",
+    "MaxBatchSize": 16,
+    "MaxTokens": 512,
+    "CpuThreads": 4
+  }
+}

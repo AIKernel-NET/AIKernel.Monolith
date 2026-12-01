@@ -4,6 +4,10 @@ AIKernel.Monolith is the official AIOS distribution host built on the AIKernel S
 
 AIKernel.Monolith は、AIKernel SDK 上に構築される公式 AIOS ディストリビューションホストです。Semantic Runtime、決定論的 routing、外部 Capability loading、model provider registry、VFS access、OpenAI 互換 API を 1 つの container-first runtime として統合します。
 
+## 1.0.0-preview.1
+
+公開 NuGet パッケージで起動する Windows x64・CPU 版の開発入口は [プレビュー本体](src/AIKernel.Monolith.Preview/README.ja.md) です。Bonsai とローカル E5 の HTTP／MCP サービスを提供し、Kernel の配置判断を JSONL 監査に記録します。
+
 ## Repository Layout
 
 ```text
