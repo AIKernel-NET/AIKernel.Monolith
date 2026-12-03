@@ -9,14 +9,10 @@ using AIKernel.Monolith.Preview;
 using AIKernel.Providers.Embedding;
 using ModelContextProtocol.AspNetCore;
 
-var mounts = MountOptions.From(args, Environment.GetEnvironmentVariables());
-var validation = mounts.Validate();
-if (!validation.IsValid)
-{
-    foreach (var reason in validation.Errors) Console.Error.WriteLine(reason);
-    return 2;
-}
+if (args.FirstOrDefault() == "config")
+    return SettingsCommand.Run(args[1..]);
 
+var mounts = MountOptions.From(args, Environment.GetEnvironmentVariables());
 using var api = ApiRequestGate.FromEnvironment(Environment.GetEnvironmentVariable, out var error);
 if (api is null)
 {
@@ -27,6 +23,8 @@ if (api is null)
 try
 {
     var settings = PreviewSettings.Read(mounts);
+    mounts = settings.BindRoots(mounts);
+    var denseConfiguration = settings.BindModels(mounts);
     using var placement = new PlacementListener();
     var builder = WebApplication.CreateSlimBuilder();
     builder.WebHost.UseUrls(settings.Monolith.ListenUrl);
@@ -36,7 +34,7 @@ try
         json.SerializerOptions.TypeInfoResolverChain.Insert(0, InferenceJsonContext.Default));
     builder.Services.AddSingleton(mounts);
     builder.Services.AddSingleton(settings);
-    builder.Services.AddSingleton<IAuditEventWriter, FileInferenceAuditWriter>();
+    builder.Services.AddSingleton<IAuditEventWriter>(_ => new FileInferenceAuditWriter(mounts, settings.AuditPath(mounts)));
     builder.Services.AddSingleton<PreviewPolicy>();
     builder.Services.AddSingleton<IGuard>(sp => sp.GetRequiredService<PreviewPolicy>());
     builder.Services.AddSingleton<IPdp>(sp => sp.GetRequiredService<PreviewPolicy>());
@@ -44,9 +42,9 @@ try
     builder.Services.AddSingleton<PreviewInference>();
     PreviewRom.AddServices(builder.Services);
     builder.Services.AddAIKernelCore(builder.Configuration)
-        .WithConfiguredDenseModels(_ => settings.BindModels(mounts));
+        .WithConfiguredDenseModels(_ => denseConfiguration);
     builder.Services.AddAIKernelKernel();
-    builder.Services.AddPreviewMcp();
+    builder.Services.AddPreviewMcp(denseConfiguration);
 
     await using var app = builder.Build();
     var stopping = app.Lifetime.ApplicationStopping;
@@ -58,7 +56,7 @@ try
     // Resolve the SDK's single verified session while the listener is installed and before Kestrel starts.
     var catalog = app.Services.GetRequiredService<DenseModelCatalog>();
     var session = catalog.GetSession(settings.Inference.ModelId);
-    var selected = placement.GetRequiredSelection(session);
+    var selected = placement.GetRequiredSelection(session.ExecutionBackend);
     var inference = app.Services.GetRequiredService<PreviewInference>();
     await inference.RecordPlacementAsync(selected, catalog, session, stopping);
 

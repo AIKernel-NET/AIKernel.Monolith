@@ -57,14 +57,14 @@ function Invoke-Api([string]$path,$body=$null) {
     if ($null -eq $body) { return Invoke-WebRequest -Uri "$url$path" -Headers $headers -TimeoutSec 6 -SkipHttpErrorCheck }
     Invoke-WebRequest -Uri "$url$path" -Headers $headers -Method Post -ContentType 'application/json; charset=utf-8' -Body ($body | ConvertTo-Json -Depth 15 -Compress) -SkipHttpErrorCheck -TimeoutSec 360
 }
-function Invoke-Mcp([string]$method,$params,[int]$id,[string]$protocol='') {
+function Invoke-Mcp([string]$method,$params,[int]$id,[string]$protocol='',[switch]$AllowToolError) {
     $h=@{Authorization=$headers.Authorization;Accept='application/json, text/event-stream'}
     if ($protocol) { $h['MCP-Protocol-Version']=$protocol }
     $r=Invoke-WebRequest -Uri "$url/mcp" -Headers $h -Method Post -ContentType 'application/json; charset=utf-8' -Body (@{jsonrpc='2.0';id=$id;method=$method;params=$params} | ConvertTo-Json -Depth 14 -Compress) -SkipHttpErrorCheck -TimeoutSec 360
     if ($r.StatusCode -ne 200) { throw "MCP $method HTTP $($r.StatusCode)" }
     $json=if($r.Content -match '(?m)^data: ([^\r\n]+)') { $Matches[1] } else { $r.Content }
     $result=ConvertFrom-Json $json
-    if ($result.error -or $null -eq $result.result -or $result.result.isError) { throw "MCP $method failed: $json" }
+    if ($result.error -or $null -eq $result.result -or ($result.result.isError -and !$AllowToolError)) { throw "MCP $method failed: $json" }
     $result.result
 }
 try {
@@ -108,7 +108,18 @@ try {
 
     $protocol=(Invoke-Mcp 'initialize' @{protocolVersion='2025-11-25';capabilities=@{};clientInfo=@{name='monolith-check';version='1'}} 1).protocolVersion
     $tools=@((Invoke-Mcp 'tools/list' @{} 2 $protocol).tools.name)
-    if ($tools.Count -ne 3 -or $tools -cnotcontains 'chat' -or $tools -cnotcontains 'embed_text' -or $tools -cnotcontains 'list_models') { throw 'Unexpected MCP tool list' }
+    if ($tools.Count -ne 4 -or $tools -cnotcontains 'chat' -or $tools -cnotcontains 'embed_text' -or $tools -cnotcontains 'list_models' -or $tools -cnotcontains 'settings') { throw 'Unexpected MCP tool list' }
+    $settingHash=(Get-FileHash -LiteralPath "$cfg/appsettings.json").Hash
+    $mcpSettings=Invoke-Mcp 'tools/call' @{name='settings';arguments=@{}} 12 $protocol
+    $active=$mcpSettings.content[0].text | ConvertFrom-Json
+    if ($active.modelId -ne 'bonsai-1.7b' -or $active.weightCacheBytes -ne 384MB -or $active.activation -ne 'restart') {
+        throw 'MCP active settings do not match startup'
+    }
+    $write=Invoke-Mcp 'tools/call' @{name='settings';arguments=@{ramBytes=100}} 13 $protocol -AllowToolError
+    if (!$write.isError -or (Get-FileHash -LiteralPath "$cfg/appsettings.json").Hash -ne $settingHash) {
+        throw 'MCP settings must reject edits'
+    }
+    'mcpSettings=read-only activeCache=384MiB'
     $mcpEmbed=Invoke-Mcp 'tools/call' @{name='embed_text';arguments=@{model='intfloat/multilingual-e5-small';input=@('東京の天気')}} 3 $protocol
     if (($mcpEmbed.content[0].text | ConvertFrom-Json).data[0].embedding.Count -ne 384) { throw 'MCP embedding shape mismatch' }
     "mcpProtocol=$protocol tools=$($tools -join ',') embeddingDimension=384"

@@ -5,9 +5,9 @@ using AIKernel.Monolith.Internal;
 
 namespace AIKernel.Monolith.Hosting;
 
-internal sealed class FileInferenceAuditWriter(MountOptions options) : IAuditEventWriter, IDisposable
+internal sealed class FileInferenceAuditWriter(MountOptions options, string? configuredPath = null) : IAuditEventWriter, IDisposable
 {
-    private readonly string path = Path.Combine(options.ConfigRoot, "inference-audit.jsonl");
+    private readonly string path = configuredPath ?? Path.Combine(options.ConfigRoot, "inference-audit.jsonl");
     private readonly SemaphoreSlim appendLock = new(1);
 
     public async ValueTask LogAuditEventAsync(AuditEvent auditEvent, CancellationToken cancellationToken = default)

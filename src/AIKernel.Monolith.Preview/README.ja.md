@@ -30,3 +30,18 @@ Release ビルド後、PowerShell 7.4以降から受け入れスクリプトを�
 ```powershell
 ./tests/preview-smoke.ps1 -BonsaiCheckpoint D:/test-models/Bonsai-1.7B-Q1_0.gguf -RegistrationProfile D:/test-models/bonsai-1.7b.json -EmbeddingDirectory D:/test-models/e5 -OutputDirectory D:/monolith-checks
 ```
+
+## aikで運用設定を編集する
+
+`AIKERNEL_MONOLITH_EXECUTABLE` にビルド済みのプレビュー実行ファイルの絶対パスを設定します。構成を読み込む既存の `--config-root` と、必要な運用ルートを起動引数または環境変数で指定します。`Roots` の値を設定保存すると、そのパスを運用時に使います。起動引数の `--config-root` は引き続き正本の `appsettings.json` を探す入口です。
+
+```powershell
+aik monolith config show --config-root=D:/monolith/config
+aik monolith config set Inference.RamWeightCacheMiB 416 --config-root=D:/monolith/config
+aik monolith config unset Inference.RamWeightCacheMiB --config-root=D:/monolith/config
+aik monolith config rollback --config-root=D:/monolith/config
+```
+
+モデルID、重み、プロファイルを同時に変える場合は、候補JSONを用意し `config plan <file>` で検証してから `config apply <file>` で適用します。SDKの受け入れ検証と監査先への書き込み確認を通過してから、設定と直前の値を一緒に保存します。このプレビューの設定は再起動後に効きます。MCPの `settings` からは稼働中のモデルと上限を参照できます。
+
+生成済みSafeTensorsプロファイルを使う開発ビルドには `-p:DenseModelsProject=<AIKernel.Hosting.DenseModels.csprojの絶対パス> -p:UseReleasedCore=true` を指定します。変換済み重みとプロファイルを設定し、RAM・VRAMの値を省略すると、プロファイルの自動割り当てを使います。

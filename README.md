@@ -724,3 +724,18 @@ aikernel stop
 - [VFS](docs/vfs.md)
 - [Python CLI](docs/python-cli.md)
 - [Container Stack](docs/container-stack.md)
+
+## Edit local settings with aik
+
+Set `AIKERNEL_MONOLITH_EXECUTABLE` to the absolute path of the built preview executable. Supply the operator's existing configuration root and other roots through the startup options or their environment variables. They are the values used until the corresponding property under `Roots` is explicitly saved. The startup `--config-root` still locates this authoritative file after an effective configuration root is changed.
+
+```powershell
+aik monolith config show --config-root=D:/monolith/config
+aik monolith config set Inference.RamWeightCacheMiB 416 --config-root=D:/monolith/config
+aik monolith config unset Inference.RamWeightCacheMiB --config-root=D:/monolith/config
+aik monolith config rollback --config-root=D:/monolith/config
+```
+
+For related changes, prepare a candidate `appsettings.json` and use `config plan <file>` followed by `config apply <file>`. This is useful when changing a model ID, checkpoint, and profile together. Monolith validates the resulting settings through SDK admission and probes the audit destination before saving. The settings, previous values, and rollback history commit together. All settings in this preview take effect on restart. The MCP `settings` tool reports the active model and numeric limits.
+
+To open a generated SafeTensors profile in this development preview, build with `-p:DenseModelsProject=<absolute path to AIKernel.Hosting.DenseModels.csproj> -p:UseReleasedCore=true`. Configure its converted checkpoint and profile, and omit the RAM and VRAM settings to inherit the recorded allocation.

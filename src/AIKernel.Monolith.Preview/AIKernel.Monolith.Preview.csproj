@@ -6,13 +6,15 @@
     <AssemblyName>AIKernel.Monolith</AssemblyName>
     <Version>1.0.0-preview.1</Version>
     <IsPackable>false</IsPackable>
+    <DefineConstants Condition="'$(DenseModelsProject)' != ''">$(DefineConstants);AIKERNEL_SNAPSHOT_SOURCE</DefineConstants>
     <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
   </PropertyGroup>
   <ItemGroup>
     <None Update="skills/monolith-local-inference/SKILL.md" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <Content Update="sample.appsettings.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <EmbeddedResource Include="DebugChat.html" LogicalName="AIKernel.Monolith.DebugChat.html" />
-    <PackageReference Include="AIKernel.Hosting.DenseModels" Version="[0.3.1]" />
+    <PackageReference Include="AIKernel.Hosting.DenseModels" Version="[0.3.1]" Condition="'$(DenseModelsProject)' == ''" />
+    <ProjectReference Include="$(DenseModelsProject)" Condition="'$(DenseModelsProject)' != ''" />
     <PackageReference Include="AIKernel.Providers.Standard" Version="[0.3.0.1]" />
     <PackageReference Include="AIKernel.Providers.Embedding" Version="[0.3.0.1]" />
     <PackageReference Include="ModelContextProtocol.AspNetCore" Version="[2.2.0]" />

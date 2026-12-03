@@ -1,3 +1,5 @@
+using AIKernel.Hosting;
+using System.Text.Json.Nodes;
 using System.Text.Json;
 using System.Text.Json.Serialization.Metadata;
 using AIKernel.Monolith.Internal;
@@ -35,8 +37,17 @@ internal static class PreviewEndpoints
             ? Results.Json(new OpenAIErrorResponse(error), Json.OpenAIErrorResponse, statusCode: outcome.Status)
             : Results.Json(outcome.Value!, type);
 
-    internal static void AddPreviewMcp(this IServiceCollection services)
+    internal static void AddPreviewMcp(this IServiceCollection services, DenseModelConfiguration configuration)
     {
+        var model = configuration.Models.Single();
+        string activeSettings = new JsonObject
+        {
+            ["modelId"] = model.ModelId, ["ramBytes"] = configuration.Budget.RamBytes,
+            ["weightCacheBytes"] = model.WeightCacheBytes, ["runtimeReserveBytes"] = model.RuntimeReserveBytes,
+            ["vramBytes"] = model.VramBytes, ["cpuThreads"] = model.CpuThreads,
+            ["contextTokens"] = model.ContextTokens, ["maxOutputTokens"] = model.MaxOutputTokens,
+            ["activation"] = "restart"
+        }.ToJsonString();
         services.AddMcpServer()
             .WithHttpTransport(transport => transport.SessionMode = HttpServerSessionMode.Stateless)
             .WithListToolsHandler((_, _) => ValueTask.FromResult(new ListToolsResult
@@ -44,6 +55,9 @@ internal static class PreviewEndpoints
                 Tools =
                 [
                     new Tool { Name = "list_models", Description = "List configured local models.", InputSchema = Schema("""
+                        {"type":"object","additionalProperties":false}
+                        """) },
+                    new Tool { Name = "settings", Description = "Read the active local model and resource limits.", InputSchema = Schema("""
                         {"type":"object","additionalProperties":false}
                         """) },
                     new Tool { Name = "chat", Description = "Complete one user text message.", InputSchema = Schema("""
@@ -66,6 +80,8 @@ internal static class PreviewEndpoints
                     {
                         case "list_models" when !arguments.EnumerateObject().Any():
                             return Text(JsonSerializer.Serialize(inference.ListModels(), Json.ModelsResponse));
+                        case "settings" when !arguments.EnumerateObject().Any():
+                            return Text(activeSettings);
                         case "chat" when arguments.Deserialize(Json.ChatApiRequest) is { } chat:
                             return ToolOutcome(await inference.CompleteAsync(chat, context.TraceIdentifier, context.User,
                                 "mcp.chat", cancellationToken), Json.ChatCompletionResponse);

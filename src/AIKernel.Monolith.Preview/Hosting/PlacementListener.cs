@@ -42,11 +42,11 @@ internal sealed class PlacementListener : EventListener
         }
     }
 
-    internal PlacementSelection GetRequiredSelection(DenseModelSession session)
+    internal PlacementSelection GetRequiredSelection(string backend)
     {
         lock (sync)
         {
-            if (selectedCount != 1 || selection is null || selection.Backend != session.ExecutionBackend)
+            if (selectedCount != 1 || selection is null || selection.Backend != backend)
                 throw new InvalidDataException("Kernel did not emit one matching AIKernel-DensePlacement Selected event.");
             return selection;
         }
