@@ -1,5 +1,9 @@
 # AIKernel.Monolith
 
+現行のMonolithホストは **0.0.0（.NET 11）** です。Docker Hubへの公開は保留中です。一般向けにはNuGetのSDK・aik CLIとPyPIのPythonパッケージを入手できます。モデル登録やMCP経由の実行には、運用者が用意した同版のホストが必要です。 [0.4.0系の利用案内](https://aikernel.net/guides/0-4-0/#docker)。以下のコード例と対象環境は、このブランチの旧プレビュー向けです。
+
+The current Monolith host preview is **0.0.0 (.NET 11)**. Docker Hub publication is deferred. The SDK and aik CLI are available on NuGet, and the Python package on PyPI. Model registration and MCP execution require an operator-provided host of this version. [Current guide](https://aikernel.net/en/guides/0-4-0/#docker). The examples below describe the earlier preview on this branch.
+
 AIKernel.Monolith is the official AIOS distribution host built on the AIKernel SDK. It packages the Semantic Runtime, deterministic routing, external capability loading, model provider registry, virtual file system access, and an OpenAI-compatible API into one container-first runtime.
 
 AIKernel.Monolith は、AIKernel SDK 上に構築される公式 AIOS ディストリビューションホストです。Semantic Runtime、決定論的 routing、外部 Capability loading、model provider registry、VFS access、OpenAI 互換 API を 1 つの container-first runtime として統合します。
