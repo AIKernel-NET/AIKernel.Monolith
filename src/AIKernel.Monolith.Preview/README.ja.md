@@ -1,6 +1,10 @@
 # AIKernel.Monolith 1.0.0-preview.1
 
-現行のMonolithホストは **0.0.0（.NET 11）** です。Docker Hubへの公開は保留中です。一般向けにはNuGetのSDK・aik CLIとPyPIのPythonパッケージを入手できます。モデル登録やMCP経由の実行には、運用者が用意した同版のホストが必要です。 [0.4.0系の利用案内](https://aikernel.net/guides/0-4-0/#docker)。以下のコード例と対象環境は、このブランチの旧プレビュー向けです。
+現行のMonolithホストは **0.0.0（.NET 11、Linux x64）** です。公式カタログのリポジトリIDは `aikernel.official`、製品IDは `AIKernel.Monolith.Linux.X64` です。[署名検証から起動・モデル登録までの手順](https://aikernel.net/guides/0-4-0/monolith/)を参照してください。Docker Hubへの公開は保留中です。
+
+ES256 · SPKI SHA-256: `3c1a17792bfa3bcefcee3ac0ad8274ff1ce8750f5eb69081510f57c9d895638c` · [Public key](https://aikernel.net/packages/monolith/catalog-public-key.txt) · [Catalog](https://aikernel.net/packages/monolith/catalog.json)
+
+以下はこのブランチの旧プレビュー向けの資料です。
 
 Windows x64の.NET 10ホストとして、公開されたDenseModels 0.3.1でBonsaiを実行し、Embedding 0.3.0.1でローカルE5を実行します。初期のHTTP待受はループバックです。
 

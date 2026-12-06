@@ -1,8 +1,12 @@
 # AIKernel.Monolith
 
-現行のMonolithホストは **0.0.0（.NET 11）** です。Docker Hubへの公開は保留中です。一般向けにはNuGetのSDK・aik CLIとPyPIのPythonパッケージを入手できます。モデル登録やMCP経由の実行には、運用者が用意した同版のホストが必要です。 [0.4.0系の利用案内](https://aikernel.net/guides/0-4-0/#docker)。以下のコード例と対象環境は、このブランチの旧プレビュー向けです。
+現行のMonolithホストは **0.0.0（.NET 11、Linux x64）** です。公式カタログのリポジトリIDは `aikernel.official`、製品IDは `AIKernel.Monolith.Linux.X64` です。[署名検証から起動・モデル登録までの手順](https://aikernel.net/guides/0-4-0/monolith/)を参照してください。Docker Hubへの公開は保留中です。
 
-The current Monolith host preview is **0.0.0 (.NET 11)**. Docker Hub publication is deferred. The SDK and aik CLI are available on NuGet, and the Python package on PyPI. Model registration and MCP execution require an operator-provided host of this version. [Current guide](https://aikernel.net/en/guides/0-4-0/#docker). The examples below describe the earlier preview on this branch.
+ES256 · SPKI SHA-256: `3c1a17792bfa3bcefcee3ac0ad8274ff1ce8750f5eb69081510f57c9d895638c` · [Public key](https://aikernel.net/packages/monolith/catalog-public-key.txt) · [Catalog](https://aikernel.net/packages/monolith/catalog.json)
+
+以下はこのブランチの旧プレビュー向けの資料です。
+
+The current Monolith host is **0.0.0 (.NET 11, Linux x64)**. Register the official catalog as `aikernel.official` and install `AIKernel.Monolith.Linux.X64:0.0.0` with aik 0.4.0. Follow the [signed installation and model registration guide](https://aikernel.net/en/guides/0-4-0/monolith/). Docker Hub publication is deferred. The examples below describe the earlier preview on this branch.
 
 AIKernel.Monolith is the official AIOS distribution host built on the AIKernel SDK. It packages the Semantic Runtime, deterministic routing, external capability loading, model provider registry, virtual file system access, and an OpenAI-compatible API into one container-first runtime.
 
